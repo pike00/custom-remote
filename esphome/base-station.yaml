@@ -74,6 +74,12 @@ espnow:
               call.set_target_temperature(temp);
               call.perform();
             }
+          } else if (msg.substr(0, 8) == "battery:") {
+            float batt = std::stof(msg.substr(8));
+            ESP_LOGI("base", "Remote battery: %.0f%%", batt);
+            if (batt < 15.0) {
+              ESP_LOGW("base", "Remote battery LOW: %.0f%%", batt);
+            }
           }
       - light.turn_on:
           id: status_led

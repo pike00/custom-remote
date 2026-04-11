@@ -119,6 +119,12 @@ globals:
   - id: macro_cursor
     type: int
     initial_value: "0"
+  - id: idle_seconds
+    type: int
+    initial_value: "0"
+  - id: display_on
+    type: bool
+    initial_value: "true"
 
 display:
   - platform: st7789v
@@ -131,8 +137,6 @@ display:
     cs_pin: GPIO10
     dc_pin: GPIO11
     reset_pin: GPIO12
-    backlight_pin:
-      number: GPIO13
     eightbitcolor: false
     update_interval: 1s
     lambda: |-
@@ -170,6 +174,11 @@ display:
                     "BkLt: %s", id(govee_backlight_on) ? "ON" : "OFF");
           it.printf(130, 160, id(font_small), id(color_white), TextAlign::TOP_LEFT,
                     "Shelly: %s", id(shelly_on) ? "ON" : "OFF");
+
+          // Battery indicator (top right)
+          float batt = id(battery_percent).state;
+          auto batt_color = (batt > 20) ? id(color_green) : id(color_red);
+          it.printf(230, 5, id(font_small), batt_color, TextAlign::TOP_RIGHT, "%.0f%%", batt);
           break;
         }
 
@@ -217,6 +226,45 @@ display:
           break;
         }
       }
+
+sensor:
+  - platform: adc
+    id: battery_voltage
+    pin: GPIO18
+    name: "Battery Voltage"
+    update_interval: 30s
+    attenuation: 12db
+    filters:
+      - multiply: 2.0  # Voltage divider ratio (2x 100k resistors)
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 3
+
+  - platform: template
+    id: battery_percent
+    name: "Battery Percentage"
+    unit_of_measurement: "%"
+    update_interval: 30s
+    lambda: |-
+      float v = id(battery_voltage).state;
+      // LiPo voltage to percentage (3.0V = 0%, 4.2V = 100%)
+      float pct = (v - 3.0) / (4.2 - 3.0) * 100.0;
+      if (pct > 100.0) pct = 100.0;
+      if (pct < 0.0) pct = 0.0;
+      return pct;
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin: GPIO13
+    frequency: 1000Hz
+
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_pwm
+    name: "Display Backlight"
+    default_transition_length: 300ms
 
 remote_transmitter:
   pin: GPIO5
@@ -309,6 +357,50 @@ script:
           format: "Sent intent: %s"
           args: ['intent.c_str()']
 
+  - id: wake_display
+    then:
+      - lambda: |-
+          id(idle_seconds) = 0;
+          if (!id(display_on)) {
+            id(display_on) = true;
+            auto call = id(backlight).turn_on();
+            call.set_brightness(1.0);
+            call.perform();
+          }
+
+interval:
+  - interval: 60s
+    then:
+      - lambda: |-
+          char buf[30];
+          snprintf(buf, sizeof(buf), "battery:%.0f", id(battery_percent).state);
+          id(send_intent).execute(std::string(buf));
+
+  - interval: 1s
+    then:
+      - lambda: |-
+          id(idle_seconds) += 1;
+
+          // Display off after 15s
+          if (id(idle_seconds) >= 15 && id(display_on)) {
+            id(display_on) = false;
+            auto call = id(backlight).turn_off();
+            call.perform();
+          }
+
+          // Deep sleep after 60s
+          if (id(idle_seconds) >= 60) {
+            id(deep_sleep_control).begin_sleep();
+          }
+
+deep_sleep:
+  id: deep_sleep_control
+  run_duration: 60s
+  wakeup_pin:
+    number: GPIO0
+    allow_other_uses: true
+  wakeup_pin_mode: KEEP_AWAKE
+
 binary_sensor:
   - platform: gpio
     id: btn_up
@@ -319,6 +411,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           switch (id(current_page)) {
             case 1:  // TV -- send IR up
@@ -342,6 +435,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           switch (id(current_page)) {
             case 1:  // TV -- send IR down
@@ -365,6 +459,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           id(current_page) = (id(current_page) - 1 + id(page_count)) % id(page_count);
       - component.update: tft_display
@@ -381,6 +476,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           id(current_page) = (id(current_page) + 1) % id(page_count);
       - component.update: tft_display
@@ -397,6 +493,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           switch (id(current_page)) {
             case 1:
@@ -442,6 +539,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           // Volume up always controls receiver (IR), regardless of page
           id(btn_receiver_vol_up).press();
@@ -455,6 +553,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           // Volume down always controls receiver (IR), regardless of page
           id(btn_receiver_vol_down).press();
@@ -468,6 +567,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           // Short press: TV power toggle from any page
           id(btn_tv_power).press();
@@ -489,6 +589,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
+      - script.execute: wake_display
       - lambda: |-
           id(current_page) = 0;
       - component.update: tft_display
