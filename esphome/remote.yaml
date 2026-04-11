@@ -277,7 +277,19 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: UP"
+      - lambda: |-
+          switch (id(current_page)) {
+            case 1:  // TV -- send IR up
+              id(btn_tv_nav_up).press();
+              break;
+            case 2:  // Thermostat -- temp up
+              id(ecobee_target_temp) += 1;
+              break;
+            case 3:  // Macros -- cursor up
+              id(macro_cursor) = (id(macro_cursor) - 1 + 4) % 4;
+              break;
+          }
+      - component.update: tft_display
 
   - platform: gpio
     id: btn_down
@@ -288,7 +300,19 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: DOWN"
+      - lambda: |-
+          switch (id(current_page)) {
+            case 1:  // TV -- send IR down
+              id(btn_tv_nav_down).press();
+              break;
+            case 2:  // Thermostat -- temp down
+              id(ecobee_target_temp) -= 1;
+              break;
+            case 3:  // Macros -- cursor down
+              id(macro_cursor) = (id(macro_cursor) + 1) % 4;
+              break;
+          }
+      - component.update: tft_display
 
   - platform: gpio
     id: btn_left
@@ -331,7 +355,22 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: SELECT"
+      - lambda: |-
+          switch (id(current_page)) {
+            case 1:  // TV -- send IR OK/select
+              id(btn_tv_ok).press();
+              break;
+            case 2:  // Thermostat -- confirm temp (placeholder, intent sending added in Task 12)
+              ESP_LOGI("remote", "Thermostat target set to %.0f", id(ecobee_target_temp));
+              break;
+            case 3:  // Macros -- execute selected macro (placeholder, intent sending added in Task 12)
+              {
+                const char* macros[] = {"movie_time", "lights_out", "goodnight", "reading"};
+                ESP_LOGI("remote", "Macro selected: %s", macros[id(macro_cursor)]);
+              }
+              break;
+          }
+      - component.update: tft_display
 
   - platform: gpio
     id: btn_vol_up
@@ -342,7 +381,9 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: VOL_UP"
+      - lambda: |-
+          // Volume up always controls receiver (IR), regardless of page
+          id(btn_receiver_vol_up).press();
 
   - platform: gpio
     id: btn_vol_down
@@ -353,7 +394,9 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: VOL_DOWN"
+      - lambda: |-
+          // Volume down always controls receiver (IR), regardless of page
+          id(btn_receiver_vol_down).press();
 
   - platform: gpio
     id: btn_power
@@ -364,12 +407,17 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: POWER (short press)"
+      - lambda: |-
+          // Short press: TV power toggle from any page
+          id(btn_tv_power).press();
     on_click:
       min_length: 1000ms
       max_length: 5000ms
       then:
-        - logger.log: "Button: POWER (long press -- macro trigger)"
+        - lambda: |-
+            // Long press: also toggle receiver power
+            id(btn_receiver_power).press();
+            ESP_LOGI("remote", "Power long press: TV + Receiver toggled");
 
   - platform: gpio
     id: btn_home
