@@ -23,6 +23,85 @@ espnow:
   peers:
     - "AA:BB:CC:DD:EE:02"  # REPLACE with base station's MAC address
 
+remote_transmitter:
+  pin: GPIO5
+  carrier_duty_percent: 50%
+
+# IR Codes -- PLACEHOLDER NEC codes. Use remote_receiver to learn actual codes
+# from your Hisense TV and Vizio receiver remotes. See Task 5 in the plan
+# for instructions on adding a temporary remote_receiver for code learning.
+button:
+  - platform: template
+    name: "TV Power"
+    id: btn_tv_power
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0x40BF
+      - logger.log: "IR: TV Power sent"
+
+  - platform: template
+    name: "TV Volume Up"
+    id: btn_tv_vol_up
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0x02FD
+      - logger.log: "IR: TV Vol Up sent"
+
+  - platform: template
+    name: "TV Volume Down"
+    id: btn_tv_vol_down
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0x827D
+      - logger.log: "IR: TV Vol Down sent"
+
+  - platform: template
+    name: "Receiver Power"
+    id: btn_receiver_power
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x20DF
+          command: 0x10EF
+      - logger.log: "IR: Receiver Power sent"
+
+  - platform: template
+    id: btn_tv_nav_up
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0xA05F
+
+  - platform: template
+    id: btn_tv_nav_down
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0x00FF
+
+  - platform: template
+    id: btn_tv_ok
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x04FB
+          command: 0x20DF
+
+  - platform: template
+    id: btn_receiver_vol_up
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x20DF
+          command: 0x40BF
+
+  - platform: template
+    id: btn_receiver_vol_down
+    on_press:
+      - remote_transmitter.transmit_nec:
+          address: 0x20DF
+          command: 0xC03F
+
 # Temporary test: broadcast a message every 10 seconds
 # Remove after verifying ESP-NOW connectivity
 interval:
