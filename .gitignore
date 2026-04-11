@@ -1,0 +1,10 @@
+# ESPHome build artifacts
+esphome/.esphome/
+esphome/**/.pioenvs/
+esphome/**/.piolibdeps/
+
+# Secrets (tracked separately or encrypted)
+esphome/common/secrets.yaml
+
+# Visual companion artifacts
+.superpowers/
