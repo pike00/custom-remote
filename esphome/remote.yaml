@@ -410,8 +410,23 @@ binary_sensor:
             }
             case 3: {
               const char* macros[] = {"movie_time", "lights_out", "goodnight", "reading"};
+              int cursor = id(macro_cursor);
+
+              // Fire local IR actions first
+              if (cursor == 0) {  // movie_time: TV on, receiver on
+                id(btn_tv_power).press();
+                id(btn_receiver_power).press();
+              } else if (cursor == 1) {  // lights_out: TV off, receiver off
+                id(btn_tv_power).press();
+                id(btn_receiver_power).press();
+              } else if (cursor == 2) {  // goodnight: TV off
+                id(btn_tv_power).press();
+              }
+              // reading: no IR actions
+
+              // Send macro intent to base for WiFi actions
               char buf[50];
-              snprintf(buf, sizeof(buf), "macro:%s", macros[id(macro_cursor)]);
+              snprintf(buf, sizeof(buf), "macro:%s", macros[cursor]);
               id(send_intent).execute(std::string(buf));
               break;
             }
