@@ -47,6 +47,34 @@ espnow:
       - lambda: |-
           std::string msg(data.begin(), data.end());
           ESP_LOGI("base", "Intent received: %s", msg.c_str());
+
+          if (msg.substr(0, 6) == "macro:") {
+            std::string macro_name = msg.substr(6);
+            if (macro_name == "movie_time") {
+              id(run_macro_movie_time).execute();
+            } else if (macro_name == "lights_out") {
+              id(run_macro_lights_out).execute();
+            } else if (macro_name == "goodnight") {
+              id(run_macro_goodnight).execute();
+            } else if (macro_name == "reading") {
+              id(run_macro_reading).execute();
+            }
+          } else if (msg.substr(0, 7) == "device:") {
+            std::string rest = msg.substr(7);
+            size_t p1 = rest.find(':');
+            if (p1 == std::string::npos) return;
+            std::string device = rest.substr(0, p1);
+            std::string action_val = rest.substr(p1 + 1);
+
+            if (device == "ecobee" && action_val.substr(0, 9) == "set_temp:") {
+              float temp = std::stof(action_val.substr(9));
+              ESP_LOGI("base", "Setting Ecobee to %.0f", temp);
+              // Call HA service to set temperature
+              auto call = id(ha_ecobee_climate).make_call();
+              call.set_target_temperature(temp);
+              call.perform();
+            }
+          }
       - light.turn_on:
           id: status_led
           red: 0%
@@ -130,6 +158,101 @@ text_sensor:
       - logger.log:
           format: "Govee backlight: %s"
           args: ['x.c_str()']
+
+climate:
+  - platform: homeassistant
+    id: ha_ecobee_climate
+    entity_id: climate.ecobee_thermostat
+
+script:
+  - id: run_macro_movie_time
+    then:
+      - logger.log: "Macro: Movie Time"
+      - homeassistant.service:
+          service: light.turn_on
+          data:
+            entity_id: light.govee_lamp_1
+            brightness_pct: "20"
+            color_temp_kelvin: "2700"
+      - homeassistant.service:
+          service: light.turn_on
+          data:
+            entity_id: light.govee_lamp_2
+            brightness_pct: "20"
+            color_temp_kelvin: "2700"
+      - homeassistant.service:
+          service: light.turn_on
+          data:
+            entity_id: light.govee_tv_backlight
+      - homeassistant.service:
+          service: switch.turn_off
+          data:
+            entity_id: switch.shelly_switch
+
+  - id: run_macro_lights_out
+    then:
+      - logger.log: "Macro: Lights Out"
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_lamp_1
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_lamp_2
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_tv_backlight
+      - homeassistant.service:
+          service: switch.turn_off
+          data:
+            entity_id: switch.shelly_switch
+
+  - id: run_macro_goodnight
+    then:
+      - logger.log: "Macro: Goodnight"
+      - homeassistant.service:
+          service: climate.set_preset_mode
+          data:
+            entity_id: climate.ecobee_thermostat
+            preset_mode: sleep
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_lamp_1
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_lamp_2
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_tv_backlight
+      - homeassistant.service:
+          service: switch.turn_off
+          data:
+            entity_id: switch.shelly_switch
+
+  - id: run_macro_reading
+    then:
+      - logger.log: "Macro: Reading"
+      - homeassistant.service:
+          service: light.turn_on
+          data:
+            entity_id: light.govee_lamp_1
+            brightness_pct: "80"
+            color_temp_kelvin: "5000"
+      - homeassistant.service:
+          service: light.turn_on
+          data:
+            entity_id: light.govee_lamp_2
+            brightness_pct: "80"
+            color_temp_kelvin: "5000"
+      - homeassistant.service:
+          service: light.turn_off
+          data:
+            entity_id: light.govee_tv_backlight
 
 interval:
   - interval: 5s
