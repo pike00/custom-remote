@@ -155,6 +155,111 @@ button:
           address: 0x20DF
           command: 0xC03F
 
+binary_sensor:
+  - platform: gpio
+    id: btn_up
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: UP"
+
+  - platform: gpio
+    id: btn_down
+    pin:
+      number: GPIO1
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: DOWN"
+
+  - platform: gpio
+    id: btn_left
+    pin:
+      number: GPIO2
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: LEFT"
+
+  - platform: gpio
+    id: btn_right
+    pin:
+      number: GPIO3
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: RIGHT"
+
+  - platform: gpio
+    id: btn_select
+    pin:
+      number: GPIO4
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: SELECT"
+
+  - platform: gpio
+    id: btn_vol_up
+    pin:
+      number: GPIO8
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: VOL_UP"
+
+  - platform: gpio
+    id: btn_vol_down
+    pin:
+      number: GPIO9
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: VOL_DOWN"
+
+  - platform: gpio
+    id: btn_power
+    pin:
+      number: GPIO14
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: POWER (short press)"
+    on_click:
+      min_length: 1000ms
+      max_length: 5000ms
+      then:
+        - logger.log: "Button: POWER (long press -- macro trigger)"
+
+  - platform: gpio
+    id: btn_home
+    pin:
+      number: GPIO15
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+    on_press:
+      - logger.log: "Button: HOME"
+
 # Temporary test: broadcast a message every 10 seconds
 # Remove after verifying ESP-NOW connectivity
 interval:
