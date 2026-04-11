@@ -1,0 +1,17 @@
+esphome:
+  name: custom-remote
+  friendly_name: "Custom Remote"
+
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf
+
+# No wifi component -- this device uses ESP-NOW only
+
+logger:
+  level: DEBUG
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
