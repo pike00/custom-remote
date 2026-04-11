@@ -23,6 +23,59 @@ espnow:
   peers:
     - "AA:BB:CC:DD:EE:02"  # REPLACE with base station's MAC address
 
+spi:
+  clk_pin: GPIO6
+  mosi_pin: GPIO7
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_large
+    size: 24
+  - file: "gfonts://Roboto"
+    id: font_medium
+    size: 16
+  - file: "gfonts://Roboto"
+    id: font_small
+    size: 12
+
+color:
+  - id: color_white
+    white: 100%
+  - id: color_green
+    green: 100%
+  - id: color_red
+    red: 100%
+  - id: color_blue
+    blue: 100%
+  - id: color_gray
+    white: 50%
+  - id: color_bg
+    red: 5%
+    green: 5%
+    blue: 10%
+
+display:
+  - platform: st7789v
+    id: tft_display
+    model: Custom
+    height: 280
+    width: 240
+    offset_height: 20
+    offset_width: 0
+    cs_pin: GPIO10
+    dc_pin: GPIO11
+    reset_pin: GPIO12
+    backlight_pin:
+      number: GPIO13
+    eightbitcolor: false
+    update_interval: 1s
+    lambda: |-
+      // Home screen placeholder
+      it.fill(id(color_bg));
+      it.print(120, 20, id(font_large), id(color_white), TextAlign::TOP_CENTER, "Remote");
+      it.print(120, 60, id(font_medium), id(color_green), TextAlign::TOP_CENTER, "Connected");
+      it.print(120, 140, id(font_medium), id(color_white), TextAlign::TOP_CENTER, "Ready");
+
 remote_transmitter:
   pin: GPIO5
   carrier_duty_percent: 50%
