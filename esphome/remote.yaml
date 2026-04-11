@@ -54,6 +54,42 @@ color:
     green: 5%
     blue: 10%
 
+globals:
+  - id: current_page
+    type: int
+    initial_value: "0"
+  - id: page_count
+    type: int
+    initial_value: "4"
+  # Cached state from base station (populated via ESP-NOW later)
+  - id: ecobee_current_temp
+    type: float
+    initial_value: "0.0"
+  - id: ecobee_target_temp
+    type: float
+    initial_value: "72.0"
+  - id: ecobee_mode
+    type: std::string
+    initial_value: '"auto"'
+  - id: govee_lamp1_brightness
+    type: int
+    initial_value: "0"
+  - id: govee_lamp2_brightness
+    type: int
+    initial_value: "0"
+  - id: govee_backlight_on
+    type: bool
+    initial_value: "false"
+  - id: shelly_on
+    type: bool
+    initial_value: "false"
+  - id: outdoor_temp
+    type: float
+    initial_value: "0.0"
+  - id: macro_cursor
+    type: int
+    initial_value: "0"
+
 display:
   - platform: st7789v
     id: tft_display
@@ -70,11 +106,87 @@ display:
     eightbitcolor: false
     update_interval: 1s
     lambda: |-
-      // Home screen placeholder
       it.fill(id(color_bg));
-      it.print(120, 20, id(font_large), id(color_white), TextAlign::TOP_CENTER, "Remote");
-      it.print(120, 60, id(font_medium), id(color_green), TextAlign::TOP_CENTER, "Connected");
-      it.print(120, 140, id(font_medium), id(color_white), TextAlign::TOP_CENTER, "Ready");
+
+      // Page indicator dots at bottom
+      for (int i = 0; i < id(page_count); i++) {
+        auto dot_color = (i == id(current_page)) ? id(color_white) : id(color_gray);
+        it.filled_circle(100 + i * 14, 268, 3, dot_color);
+      }
+
+      switch (id(current_page)) {
+        case 0: {
+          // HOME SCREEN
+          it.print(120, 10, id(font_large), id(color_white), TextAlign::TOP_CENTER, "Home");
+
+          // Indoor temp
+          it.printf(120, 50, id(font_medium), id(color_green), TextAlign::TOP_CENTER,
+                    "Indoor: %.1f F", id(ecobee_current_temp));
+
+          // Outdoor temp
+          it.printf(120, 75, id(font_medium), id(color_blue), TextAlign::TOP_CENTER,
+                    "Outdoor: %.1f F", id(outdoor_temp));
+
+          // Target temp
+          it.printf(120, 100, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                    "Target: %.0f F  Mode: %s", id(ecobee_target_temp), id(ecobee_mode).c_str());
+
+          // Device status row
+          it.printf(30, 140, id(font_small), id(color_white), TextAlign::TOP_LEFT,
+                    "Lamp1: %d%%", id(govee_lamp1_brightness));
+          it.printf(130, 140, id(font_small), id(color_white), TextAlign::TOP_LEFT,
+                    "Lamp2: %d%%", id(govee_lamp2_brightness));
+          it.printf(30, 160, id(font_small), id(color_white), TextAlign::TOP_LEFT,
+                    "BkLt: %s", id(govee_backlight_on) ? "ON" : "OFF");
+          it.printf(130, 160, id(font_small), id(color_white), TextAlign::TOP_LEFT,
+                    "Shelly: %s", id(shelly_on) ? "ON" : "OFF");
+          break;
+        }
+
+        case 1: {
+          // TV / RECEIVER CONTROLS
+          it.print(120, 10, id(font_large), id(color_white), TextAlign::TOP_CENTER, "TV");
+          it.print(120, 50, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "D-pad: navigate");
+          it.print(120, 70, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "Select: OK");
+          it.print(120, 90, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "Side btns: volume");
+          it.print(120, 120, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "Power: TV power");
+          break;
+        }
+
+        case 2: {
+          // THERMOSTAT
+          it.print(120, 10, id(font_large), id(color_white), TextAlign::TOP_CENTER, "Thermo");
+          it.printf(120, 60, id(font_large), id(color_green), TextAlign::TOP_CENTER,
+                    "%.1f F", id(ecobee_current_temp));
+          it.print(120, 95, id(font_small), id(color_gray), TextAlign::TOP_CENTER, "current");
+          it.printf(120, 130, id(font_large), id(color_blue), TextAlign::TOP_CENTER,
+                    "%.0f F", id(ecobee_target_temp));
+          it.print(120, 165, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "target (up/down to adjust)");
+          it.printf(120, 200, id(font_medium), id(color_white), TextAlign::TOP_CENTER,
+                    "Mode: %s", id(ecobee_mode).c_str());
+          break;
+        }
+
+        case 3: {
+          // MACROS
+          it.print(120, 10, id(font_large), id(color_white), TextAlign::TOP_CENTER, "Macros");
+          const char* macro_names[] = {"Movie Time", "Lights Out", "Goodnight", "Reading"};
+          for (int i = 0; i < 4; i++) {
+            auto c = (i == id(macro_cursor)) ? id(color_green) : id(color_gray);
+            const char* prefix = (i == id(macro_cursor)) ? "> " : "  ";
+            it.printf(60, 60 + i * 30, id(font_medium), c, TextAlign::TOP_LEFT,
+                      "%s%s", prefix, macro_names[i]);
+          }
+          it.print(120, 200, id(font_small), id(color_gray), TextAlign::TOP_CENTER,
+                   "Up/Down to select, OK to run");
+          break;
+        }
+      }
 
 remote_transmitter:
   pin: GPIO5
@@ -187,7 +299,12 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: LEFT"
+      - lambda: |-
+          id(current_page) = (id(current_page) - 1 + id(page_count)) % id(page_count);
+      - component.update: tft_display
+      - logger.log:
+          format: "Page: %d"
+          args: ['id(current_page)']
 
   - platform: gpio
     id: btn_right
@@ -198,7 +315,12 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: RIGHT"
+      - lambda: |-
+          id(current_page) = (id(current_page) + 1) % id(page_count);
+      - component.update: tft_display
+      - logger.log:
+          format: "Page: %d"
+          args: ['id(current_page)']
 
   - platform: gpio
     id: btn_select
@@ -258,13 +380,7 @@ binary_sensor:
     filters:
       - delayed_on: 30ms
     on_press:
-      - logger.log: "Button: HOME"
-
-# Temporary test: broadcast a message every 10 seconds
-# Remove after verifying ESP-NOW connectivity
-interval:
-  - interval: 10s
-    then:
-      - espnow.broadcast:
-          data: "ping:test"
-      - logger.log: "Sent ESP-NOW ping"
+      - lambda: |-
+          id(current_page) = 0;
+      - component.update: tft_display
+      - logger.log: "Page: HOME"
