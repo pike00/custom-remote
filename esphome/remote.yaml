@@ -12,9 +12,7 @@ esp32:
 logger:
   level: DEBUG
 
-ota:
-  - platform: esphome
-    password: !secret ota_password
+# OTA disabled -- no WiFi on remote, flash via USB serial only
 
 # MAC addresses -- REPLACE with actual device MACs before flashing
 # Remote MAC: AA:BB:CC:DD:EE:01

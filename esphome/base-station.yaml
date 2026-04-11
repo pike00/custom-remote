@@ -266,12 +266,15 @@ interval:
       - espnow.broadcast:
           data: !lambda |-
             char buf[200];
+            // Convert HA brightness (0-255) to percentage (0-100)
+            float lamp1_pct = id(ha_govee_lamp1_brightness).state / 2.55;
+            float lamp2_pct = id(ha_govee_lamp2_brightness).state / 2.55;
             snprintf(buf, sizeof(buf), "state:%.1f:%.0f:%s:%.0f:%.0f:%s:%s:%.1f",
                      id(ha_ecobee_current_temp).state,
                      id(ha_ecobee_target_temp).state,
                      id(ha_ecobee_mode).state.c_str(),
-                     id(ha_govee_lamp1_brightness).state,
-                     id(ha_govee_lamp2_brightness).state,
+                     lamp1_pct,
+                     lamp2_pct,
                      id(ha_govee_backlight_state).state.c_str(),
                      id(ha_shelly_state).state.c_str(),
                      id(ha_outdoor_temp).state);
