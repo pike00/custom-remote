@@ -43,6 +43,81 @@ espnow:
   peers:
     - "AA:BB:CC:DD:EE:01"  # REPLACE with remote's MAC address
 
+# HA Entity Subscriptions
+# IMPORTANT: Replace entity_id values with your actual Home Assistant entity IDs.
+# Check HA > Developer Tools > States to find the correct entity IDs.
+sensor:
+  - platform: homeassistant
+    id: ha_ecobee_current_temp
+    entity_id: climate.ecobee_thermostat
+    attribute: current_temperature
+    on_value:
+      - logger.log:
+          format: "Ecobee current temp: %.1f"
+          args: ['x']
+
+  - platform: homeassistant
+    id: ha_ecobee_target_temp
+    entity_id: climate.ecobee_thermostat
+    attribute: temperature
+    on_value:
+      - logger.log:
+          format: "Ecobee target temp: %.1f"
+          args: ['x']
+
+  - platform: homeassistant
+    id: ha_outdoor_temp
+    entity_id: weather.home
+    attribute: temperature
+    on_value:
+      - logger.log:
+          format: "Outdoor temp: %.1f"
+          args: ['x']
+
+  - platform: homeassistant
+    id: ha_govee_lamp1_brightness
+    entity_id: light.govee_lamp_1
+    attribute: brightness
+    on_value:
+      - logger.log:
+          format: "Govee lamp 1 brightness: %.0f"
+          args: ['x']
+
+  - platform: homeassistant
+    id: ha_govee_lamp2_brightness
+    entity_id: light.govee_lamp_2
+    attribute: brightness
+    on_value:
+      - logger.log:
+          format: "Govee lamp 2 brightness: %.0f"
+          args: ['x']
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_ecobee_mode
+    entity_id: climate.ecobee_thermostat
+    attribute: hvac_action
+    on_value:
+      - logger.log:
+          format: "Ecobee mode: %s"
+          args: ['x.c_str()']
+
+  - platform: homeassistant
+    id: ha_shelly_state
+    entity_id: switch.shelly_switch
+    on_value:
+      - logger.log:
+          format: "Shelly state: %s"
+          args: ['x.c_str()']
+
+  - platform: homeassistant
+    id: ha_govee_backlight_state
+    entity_id: light.govee_tv_backlight
+    on_value:
+      - logger.log:
+          format: "Govee backlight: %s"
+          args: ['x.c_str()']
+
 # ESP-NOW receive handler -- log incoming intents
 # We'll expand this with actual macro/device handlers in later tasks
 script:
