@@ -22,6 +22,36 @@ ota:
 espnow:
   peers:
     - "AA:BB:CC:DD:EE:02"  # REPLACE with base station's MAC address
+  on_receive:
+    then:
+      - lambda: |-
+          // Parse incoming state message
+          std::string msg(data.begin(), data.end());
+          if (msg.substr(0, 6) != "state:") return;
+
+          std::string payload = msg.substr(6);
+          size_t pos = 0;
+          std::vector<std::string> fields;
+          while ((pos = payload.find(':')) != std::string::npos) {
+            fields.push_back(payload.substr(0, pos));
+            payload.erase(0, pos + 1);
+          }
+          fields.push_back(payload);
+
+          if (fields.size() >= 8) {
+            id(ecobee_current_temp) = std::stof(fields[0]);
+            id(ecobee_target_temp) = std::stof(fields[1]);
+            id(ecobee_mode) = fields[2];
+            id(govee_lamp1_brightness) = std::stoi(fields[3]);
+            id(govee_lamp2_brightness) = std::stoi(fields[4]);
+            id(govee_backlight_on) = (fields[5] == "on");
+            id(shelly_on) = (fields[6] == "on");
+            id(outdoor_temp) = std::stof(fields[7]);
+          }
+
+          ESP_LOGD("remote", "State received: ecobee=%.1f/%.0f, outdoor=%.1f",
+                   id(ecobee_current_temp), id(ecobee_target_temp), id(outdoor_temp));
+      - component.update: tft_display
 
 spi:
   clk_pin: GPIO6
@@ -267,6 +297,18 @@ button:
           address: 0x20DF
           command: 0xC03F
 
+script:
+  - id: send_intent
+    parameters:
+      intent: string
+    then:
+      - espnow.broadcast:
+          data: !lambda |-
+            return std::vector<uint8_t>(intent.begin(), intent.end());
+      - logger.log:
+          format: "Sent intent: %s"
+          args: ['intent.c_str()']
+
 binary_sensor:
   - platform: gpio
     id: btn_up
@@ -357,18 +399,22 @@ binary_sensor:
     on_press:
       - lambda: |-
           switch (id(current_page)) {
-            case 1:  // TV -- send IR OK/select
+            case 1:
               id(btn_tv_ok).press();
               break;
-            case 2:  // Thermostat -- confirm temp (placeholder, intent sending added in Task 12)
-              ESP_LOGI("remote", "Thermostat target set to %.0f", id(ecobee_target_temp));
+            case 2: {
+              char buf[50];
+              snprintf(buf, sizeof(buf), "device:ecobee:set_temp:%.0f", id(ecobee_target_temp));
+              id(send_intent).execute(std::string(buf));
               break;
-            case 3:  // Macros -- execute selected macro (placeholder, intent sending added in Task 12)
-              {
-                const char* macros[] = {"movie_time", "lights_out", "goodnight", "reading"};
-                ESP_LOGI("remote", "Macro selected: %s", macros[id(macro_cursor)]);
-              }
+            }
+            case 3: {
+              const char* macros[] = {"movie_time", "lights_out", "goodnight", "reading"};
+              char buf[50];
+              snprintf(buf, sizeof(buf), "macro:%s", macros[id(macro_cursor)]);
+              id(send_intent).execute(std::string(buf));
               break;
+            }
           }
       - component.update: tft_display
 
