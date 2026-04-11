@@ -15,3 +15,19 @@ logger:
 ota:
   - platform: esphome
     password: !secret ota_password
+
+# MAC addresses -- REPLACE with actual device MACs before flashing
+# Remote MAC: AA:BB:CC:DD:EE:01
+# Base station MAC: AA:BB:CC:DD:EE:02
+espnow:
+  peers:
+    - "AA:BB:CC:DD:EE:02"  # REPLACE with base station's MAC address
+
+# Temporary test: broadcast a message every 10 seconds
+# Remove after verifying ESP-NOW connectivity
+interval:
+  - interval: 10s
+    then:
+      - espnow.broadcast:
+          data: "ping:test"
+      - logger.log: "Sent ESP-NOW ping"
