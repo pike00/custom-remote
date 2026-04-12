@@ -44,6 +44,8 @@ Each device does what it's best at. Swap in a second handheld later and the base
 
 ## UI
 
+![UI mockups of the four pages](docs/images/ui-mockups.png)
+
 Four pages, navigated with the d-pad:
 
 1. **Home** -- indoor/outdoor temperature, target temp, lamp brightness, device states, battery
