@@ -1,65 +1,90 @@
 # Custom Remote
 
-> **Work in progress.** Phase 1 firmware is written but has not yet been flashed or tested on hardware. Expect breakage, placeholder IR codes, and entity IDs that need replacing before anything works.
+> **Work in progress.** Phase 1 firmware is complete but has not yet been flashed to hardware.
 
-A two-device remote control system for unified IR + Home Assistant control.
+A custom handheld remote control that unifies IR devices and smart home entities in one physical device -- because the pile of remotes on my coffee table was getting out of hand, and no off-the-shelf universal remote handles Ecobee, Govee, and Shelly alongside a TV without involving a phone.
 
-- **Remote (ESP32-C6)** -- handheld, battery-powered, 4-page TFT UI, 9 buttons, IR blaster. Talks to base station via ESP-NOW.
-- **Base Station (ESP32-C3)** -- always-on USB-powered bridge to Home Assistant. Executes macros, subscribes to HA entities, broadcasts state back to remote.
+## What It Does
 
-Architecture is split-brain: the remote owns UI and local IR, the base station owns HA integration and macro orchestration. They sync bidirectionally over ESP-NOW without the remote needing WiFi.
+One remote controls everything in the living room:
 
-## Controlled Devices
+- **Infrared:** Hisense TV, Vizio audio receiver
+- **Smart home (via Home Assistant):** Ecobee thermostat, two Govee lamps, Govee TV backlight, Shelly switch
 
-| Device | Path |
-|--------|------|
-| Hisense TV | IR (local) |
-| Vizio receiver | IR (local) |
-| Ecobee thermostat | WiFi via base -> HA |
-| Govee lamps x2 | WiFi via base -> HA |
-| Govee TV backlight | WiFi via base -> HA |
-| Shelly switch | WiFi via base -> HA |
+A small TFT screen shows live state from Home Assistant -- current and target temperature, lamp brightness, which devices are on -- so you can glance at the remote and see what the room is doing without pulling up an app.
 
-## Project Layout
+Hold the power button, and a single press runs a scene: "Movie Time" dims the lamps, turns on the TV backlight, powers up the TV and receiver, and switches the Shelly off. All from one button, half the actions via IR and half via WiFi.
+
+## Why It's Interesting
+
+Most DIY smart remotes pick one path: either an IR blaster (fast, offline, but dumb) or a WiFi/MQTT pad (flexible, but depends on the network and can't beam a TV on). This project does both, on two devices, with a deliberate split of responsibilities:
+
+- **The handheld (ESP32-C6)** owns everything latency-sensitive: button input, display rendering, IR blasting. It has no WiFi. It runs on battery.
+- **The base station (ESP32-C3)** owns everything integration-heavy: Home Assistant API, macro orchestration, state aggregation. It sits on a USB cable near the router and never sleeps.
+
+The two talk to each other over **ESP-NOW**, Espressif's peer-to-peer 2.4 GHz protocol. No router involvement, no WiFi handshake on wake, no latency between button press and IR pulse. The remote caches the last known state from the base station, so even if the base is offline, the IR blaster still works and the display still shows the last known temperature.
+
+## Architecture
 
 ```
-esphome/
-  remote.yaml            # Remote firmware (ESP32-C6)
-  base-station.yaml      # Base station firmware (ESP32-C3)
-  common/secrets.yaml    # Credentials (gitignored)
-hardware/
-  remote/schematic.md    # Breadboard wiring for remote
-  base-station/schematic.md
-docs/superpowers/
-  specs/                 # Design spec
-  plans/                 # Implementation plan
+ ┌────────────────────┐                  ┌──────────────────────┐
+ │  Remote (ESP32-C6) │                  │  Base (ESP32-C3)     │
+ │  ──────────────    │                  │  ──────────────      │
+ │  • TFT display     │  ◄── state ───── │  • HA integration    │   WiFi    ┌─────────┐
+ │  • 9 buttons       │                  │  • Macro engine      │ ────────► │   HA    │
+ │  • IR blaster      │                  │  • Metric collector  │           └─────────┘
+ │  • Battery + sleep │  ── intents ───► │  • State broadcaster │
+ │  • ESP-NOW only    │                  │  • ESP-NOW + WiFi    │
+ └────────────────────┘                  └──────────────────────┘
+          │                                         │
+          └──── IR LED ────► TV, Receiver            └── HA services ──► Ecobee, Govee, Shelly
 ```
+
+Each device does what it's best at. Swap in a second handheld later and the base station doesn't care.
+
+## UI
+
+Four pages, navigated with the d-pad:
+
+1. **Home** -- indoor/outdoor temperature, target temp, lamp brightness, device states, battery
+2. **TV** -- d-pad maps to TV navigation, side buttons control receiver volume
+3. **Thermostat** -- current and target temperature, mode, up/down adjusts setpoint
+4. **Macros** -- cursor-selectable list of scenes, select to run
+
+The volume buttons always control the receiver regardless of page. The power button always toggles the TV (short press) or TV + receiver (long press). Everything else is context-aware.
+
+## Hardware
+
+**Remote:**
+- ESP32-C6 module (RISC-V, ESP-NOW, 802.15.4 radio for future Zigbee/Thread)
+- 1.69"-2.0" ST7789 IPS TFT, 240×280
+- 9 tactile buttons (5-way d-pad, 2 side, power, home)
+- 940nm IR LED with transistor driver
+- 3.7V LiPo battery with TP4056 charge IC
+- USB-C + pogo pin charging dock (Phase 2)
+
+**Base station:**
+- ESP32-C3 module
+- USB-C powered, always on
+- WS2812B status LED
+- Headless -- no display or buttons
+
+## Tech Stack
+
+- **Firmware:** ESPHome (YAML + C++ lambdas), targeting ESP-IDF framework
+- **Display:** Direct draw via ESPHome `display` component (not LVGL -- simpler, lower RAM)
+- **Transport:** ESPHome `espnow` + `packet_transport` components
+- **Integration:** Home Assistant native API via `api:` component
+- **Hardware design:** EAGLE or KiCad (Phase 2)
 
 ## Status
 
-**Phase 1 (devkit prototype):** firmware complete, pending hardware testing.
+Phase 1 is firmware-complete. Everything compiles and the two devices have matching protocol definitions. Hardware assembly, IR code learning, and on-device verification are the next steps.
 
-Before flashing:
-1. Fill in `esphome/common/secrets.yaml` with WiFi, HA API key, OTA password, ESP-NOW key
-2. Replace placeholder MAC addresses in both YAML files with actual device MACs
-3. Replace HA entity IDs (e.g., `climate.ecobee_thermostat`) with your real entity IDs
-4. Learn actual IR codes from your existing remotes (see plan Task 5 for instructions)
-5. Wire breadboards per `hardware/*/schematic.md`
+See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the setup checklist, protocol details, flashing instructions, and Phase 2 roadmap.
 
-Flash:
+## Links
 
-```bash
-esphome run esphome/base-station.yaml
-esphome run esphome/remote.yaml
-```
-
-## Phase 2
-
-Deferred items tracked in [the Phase 1 plan](docs/superpowers/plans/2026-04-11-custom-remote-phase1.md):
-
-- Dedicated metrics page with trend arrows
-- Individual device pages for Govee/Shelly (per-device brightness, color temp)
-- Charging dock hardware (pogo pins, TP4056, 3D-printed cradle)
-- Battery + LiPo charge circuit on a protoboard build
-- Custom PCB with ESP32-C6 module (EAGLE schematic + board layout)
-- Enclosure design
+- [Design spec](docs/superpowers/specs/2026-04-11-custom-remote-design.md)
+- [Phase 1 plan](docs/superpowers/plans/2026-04-11-custom-remote-phase1.md)
+- [Implementation notes](IMPLEMENTATION.md)
