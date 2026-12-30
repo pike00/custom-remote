@@ -72,14 +72,6 @@ Macros can mix IR and WiFi actions. The remote fires local IR codes before sendi
 
 ## Phase 2 Roadmap
 
-- Dedicated metrics page with trend arrows (up/down/steady)
-- Individual device pages for Govee lamps and Shelly (per-device brightness, color temp)
-- Charging dock hardware (pogo pins, TP4056 charge circuit, 3D-printed cradle)
-- LiPo battery integration on a protoboard build
-- Custom PCB with ESP32-C6 module (EAGLE or KiCad schematic + board layout)
-- Enclosure design (3D-printed for prototype, injection-molded for final)
-- Multi-pin deep sleep wakeup via diode-OR to a single wakeup line
-- Metric manipulation lambdas (unit conversion, aggregation, thresholds)
 
 ## Known Limitations
 

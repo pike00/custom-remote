@@ -13,7 +13,14 @@ Legend:
 
 ## Prototyping BOM
 
-Goal: working breadboard build, then transfer to perfboard with battery, 3D-printed shell, and pogo-pin charging dock. Quantities err toward "buy two" for easily-lost or easily-killed parts.
+Goal: build a working breadboard remote, then transfer it to perfboard with protected battery power, direct USB-C charging, and a 3D-printed shell. The [optional charging dock](#optional-charging-dock) is not part of the prototype. Quantities err toward "buy two" for easily-lost or easily-killed parts.
+
+### Build batches
+
+1. **Inventory first.** Check for both devkits, a USB data cable, breadboard, jumpers, and the TV and receiver remotes. Buy only what is missing for the current batch.
+2. **Phase 1: Get one button working over USB.** Start with one tactile switch, a 940 nm IR LED, the NPN driver and its 100 Ω and 1 kΩ resistors. If you still need to learn the IR codes, use a TSOP38238 or similar receiver ([Phase 1 plan, Task 5](docs/superpowers/plans/2026-04-11-custom-remote-phase1.md#task-5-ir-blaster-on-remote)); the receiver is not priced below. Once one real IR command works, add the display and remaining buttons, then verify ESP-NOW and Home Assistant with the C3 base station.
+3. **Phase 2: Add battery power, then fit the enclosure.** After the bench build works, confirm the C6 devkit's power input requirements before selecting and wiring the protected battery and charging path. Verify charging and measure current before fitting the assembled hardware into the printed shell.
+4. **Phase 3: Revisit the custom PCB and dock.** Validate daily use with the enclosed handheld before committing to PCB or dock parts. The dock remains optional.
 
 ### Remote (ESP32-C6)
 
@@ -30,29 +37,26 @@ Goal: working breadboard build, then transfer to perfboard with battery, 3D-prin
 | 9 | Ceramic cap 100 nF | 10 | 0.1µF THT | $0.20 | Decoupling across display + ESP |
 | 10 | Electrolytic cap 10 µF | 2 | 16V THT | $0.20 | Bulk decoupling |
 | 11 | LiPo battery | 1 | 3.7V 1000 mAh, JST-PH 2.0 | $6 | With protection, or pair with TP4056+DW01 |
-| 12 | TP4056 charge module | 1 | USB-C variant with DW01 protection | $1.50 | `TP4056-USB-C-DW01` |
-| 13 | Pogo pins | 4 | Spring loaded 2mm, 10mm tall | $1 | 2 for dock, 2 spares |
-| 14 | USB-C breakout | 1 | 6-pin power-only breakout | $1 | Dock-side supply into TP4056 |
-| 15 | Breadboard | 2 | Half-size solderless | $4 | 1 for layout, 1 for IR driver cluster |
-| 16 | Perfboard | 1 | 70×90mm, 2.54mm pitch | $1 | Phase 2 transfer |
-| 17 | Jumper wires | 1 | M-M / M-F assortment 40pc | $3 | |
-| 18 | Enamel wire | 1 | 30 AWG spool, 10m | $3 | Perfboard point-to-point |
-| 19 | Dupont headers | 1 | 40-pin breakaway, M + F | $2 | Display + devkit sockets |
-| 20 | Heat-shrink | 1 | Assortment, 2–5mm | $2 | Battery lead strain relief |
-| 21 | 3D-printed shell | 1 | PLA, own printer | ~$1 filament | Remote enclosure |
-| 22 | 3D-printed dock | 1 | PLA | ~$0.50 filament | Pogo-pin cradle |
+| 12 | TP4056 charge module | 1 | USB-C variant with DW01 protection | $1.50 | `TP4056-USB-C-DW01`; direct USB-C charging |
+| 13 | Breadboard | 2 | Half-size solderless | $4 | 1 for layout, 1 for IR driver cluster |
+| 14 | Perfboard | 1 | 70×90mm, 2.54mm pitch | $1 | Phase 2 transfer |
+| 15 | Jumper wires | 1 | M-M / M-F assortment 40pc | $3 | |
+| 16 | Enamel wire | 1 | 30 AWG spool, 10m | $3 | Perfboard point-to-point |
+| 17 | Dupont headers | 1 | 40-pin breakaway, M + F | $2 | Display + devkit sockets |
+| 18 | Heat-shrink | 1 | Assortment, 2–5mm | $2 | Battery lead strain relief |
+| 19 | 3D-printed shell | 1 | PLA, own printer | ~$1 filament | Remote enclosure |
 
-**Remote subtotal: ~$34**
+**Remote subtotal: ~$33**
 
 ### Base station (ESP32-C3)
 
 | # | Component | Qty | Part / Spec | Est. Cost | Notes |
 |---|-----------|-----|-------------|-----------|-------|
-| 23 | ESP32-C3 devkit | 1 | `ESP32-C3-DevKitM-1` or SuperMini | (on hand) | WiFi + ESP-NOW, always on |
-| 24 | WS2812B LED | 1 | 5mm THT or breakout | $0.50 | Status indicator |
-| 25 | USB-C cable | 1 | USB-A → C, ≥1m | $2 | Power |
-| 26 | USB power supply | 1 | 5V 1A wall adapter | (on hand) | Any spare phone charger |
-| 27 | Small enclosure | 1 | 3D-printed, PLA | ~$0.50 filament | |
+| 20 | ESP32-C3 devkit | 1 | `ESP32-C3-DevKitM-1` or SuperMini | (on hand) | WiFi + ESP-NOW, always on |
+| 21 | WS2812B LED | 1 | 5mm THT or breakout | $0.50 | Optional status indicator |
+| 22 | USB-C cable | 1 | USB-A → C, ≥1m | $2 | Power |
+| 23 | USB power supply | 1 | 5V 1A wall adapter | (on hand) | Any spare phone charger |
+| 24 | Small enclosure | 1 | 3D-printed, PLA | ~$0.50 filament | |
 
 **Base station subtotal: ~$3**
 
@@ -60,13 +64,26 @@ Goal: working breadboard build, then transfer to perfboard with battery, 3D-prin
 
 | | |
 |---|---|
-| Remote parts | ~$34 |
+| Remote parts | ~$33 |
 | Base station parts | ~$3 |
-| **Total (excluding on-hand items)** | **~$37** |
+| **Total (excluding on-hand items)** | **~$36** |
 
 Add ~$10 buffer for shipping and consumables (solder, flux, wick) if restocking the bench.
 
----
+The IR receiver for learning codes (TSOP38238 or similar) is not included in these estimates.
+
+### Optional charging dock
+
+Revisit this dock after the enclosed handheld passes daily-use testing. Its components and ~$3 estimate are separate from the prototyping total above.
+
+| Component | Qty | Part / Spec | Est. Cost | Notes |
+|---|---:|---|---:|---|
+| Pogo pins | 2 | Spring loaded, 2.5mm | $0.60 | Gold-plated tips |
+| USB-C breakout | 1 | Power-only | $1 | Feeds dock pogo pins |
+| Dock cradle | 1 | FDM PLA print | $1 | Holds remote vertically |
+| USB-C cable | 1 | 1m A→C | (on hand) | |
+
+**Dock subtotal: ~$3 if added**
 
 ## Production BOM
 
@@ -150,7 +167,7 @@ If skipping a base-station PCB, reuse the devkit from Phase 1. Otherwise:
 
 **Base station PCB subtotal: ~$10**
 
-### Charging dock
+### Optional charging dock (Phase 3)
 
 | # | Component | Qty | Part / Spec | Est. Cost | Notes |
 |---|-----------|-----|-------------|-----------|-------|
@@ -167,9 +184,8 @@ If skipping a base-station PCB, reuse the devkit from Phase 1. Otherwise:
 |---|---|---|
 | Remote PCB | $61 | $80 |
 | Base station PCB (optional) | $10 | $18 |
-| Charging dock | $3 | $3 |
-| **Total, single unit** | **~$74** | **~$101** |
-| **Total, skip base PCB** | **~$64** | **~$83** |
+| **Total, single unit (no dock)** | **~$71** | **~$98** |
+| **Total, skip base PCB and dock** | **~$61** | **~$80** |
 
 ---
 
