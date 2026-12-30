@@ -17,9 +17,9 @@ docs/superpowers/
   plans/                 # Implementation plan
 ```
 
-## Status
+**Phase 1 (devkit prototype):** firmware complete; not yet flashed or verified on hardware.
 
-**Phase 1 (devkit prototype):** firmware complete, pending hardware testing.
+**Next milestone:** a battery-powered handheld prototype in a 3D-printed enclosure. Validate the devkit build and safe charging before committing to a custom PCB.
 
 ## Before Flashing
 
@@ -70,16 +70,23 @@ Macros can mix IR and WiFi actions. The remote fires local IR codes before sendi
 - Target active battery life ~20 hours at ~50mA average draw
 - Standby life weeks (~10uA deep sleep)
 
-## Phase 2 Roadmap
+## Phase 2 Roadmap: Battery-Powered Enclosed Prototype
 
-- Dedicated metrics page with trend arrows (up/down/steady)
-- Individual device pages for Govee lamps and Shelly (per-device brightness, color temp)
-- Charging dock hardware (pogo pins, TP4056 charge circuit, 3D-printed cradle)
-- LiPo battery integration on a protoboard build
-- Custom PCB with ESP32-C6 module (EAGLE or KiCad schematic + board layout)
-- Enclosure design (3D-printed for prototype, injection-molded for final)
-- Multi-pin deep sleep wakeup via diode-OR to a single wakeup line
-- Metric manipulation lambdas (unit conversion, aggregation, thresholds)
+Prioritize a usable physical remote over additional UI features. Start with the [USB-powered bench build](bom.md#build-batches) before selecting battery or enclosure parts:
+
+1. **Bring up the hardware:** configure real HA entity IDs, MAC addresses, and IR codes; verify ESP-NOW, HA actions, buttons, and IR on the devkits.
+2. **Add protected battery power:** use a protected LiPo with a suitable charger, or an unprotected LiPo with a charger that provides explicit over-discharge protection (such as TP4056 + DW01). Verify the charging/power path and battery-voltage reading.
+3. **Measure power and settle wake behavior:** record active and deep-sleep current and estimate runtime from measurements. Deep sleep currently wakes on GPIO0 only; confirm the intended wake-button behavior before finalizing the layout.
+4. **Design and print the enclosure:** fit the actual devkits/perfboard, display, switches, and battery. Provide a secure battery pocket, accessible charging port, and clear IR path; iterate button feel and fit.
+5. **Validate daily use:** test charging, wake/sleep, all controls, IR range, and HA actions in the enclosure. Fix issues and record measured battery life before moving to a custom PCB.
+
+Defer the metrics page, per-device pages, and charging dock until the enclosed prototype is reliable. The dock is optional once the charging path is proven.
+
+## Later: Custom PCB
+
+- Design the remote PCB around the validated enclosure and component placement.
+- Optimize the power path and wake inputs using measured current and usability results.
+- Revisit the charging dock and optional metrics/device pages after the prototype passes daily-use testing.
 
 ## Known Limitations
 

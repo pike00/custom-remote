@@ -62,8 +62,8 @@ The volume buttons always control the receiver regardless of page. The power but
 - 1.69"-2.0" ST7789 IPS TFT, 240×280
 - 9 tactile buttons (5-way d-pad, 2 side, power, home)
 - 940nm IR LED with transistor driver
-- 3.7V LiPo battery with TP4056 charge IC
-- USB-C + pogo pin charging dock (Phase 2)
+- 3.7V LiPo with a charger and over-discharge protection (e.g. TP4056 + DW01)
+- USB-C charging; optional pogo-pin dock after prototype validation
 
 **Base station:**
 - ESP32-C3 module
@@ -77,16 +77,17 @@ The volume buttons always control the receiver regardless of page. The power but
 - **Display:** Direct draw via ESPHome `display` component (not LVGL -- simpler, lower RAM)
 - **Transport:** ESPHome `espnow` + `packet_transport` components
 - **Integration:** Home Assistant native API via `api:` component
-- **Hardware design:** EAGLE or KiCad (Phase 2)
+- **Custom PCB design:** EAGLE or KiCad (Phase 3)
 
 ## Status
 
-Phase 1 is firmware-complete. Everything compiles and the two devices have matching protocol definitions. Hardware assembly, IR code learning, and on-device verification are the next steps.
+Phase 1 firmware is complete but has not yet been flashed or verified on hardware. The next milestone is a battery-powered, 3D-printed handheld prototype built around the devkits/perfboard. Validate the electronics and charging path, then fit and test the enclosure before starting a custom PCB.
 
-See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the setup checklist, protocol details, flashing instructions, and Phase 2 roadmap.
+See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the setup checklist, protocol details, flashing instructions, and prioritized roadmap.
 
 ## Links
 
 - [Design spec](docs/superpowers/specs/2026-04-11-custom-remote-design.md)
 - [Phase 1 plan](docs/superpowers/plans/2026-04-11-custom-remote-phase1.md)
 - [Implementation notes](IMPLEMENTATION.md)
+- [Bill of materials and build batches](bom.md#build-batches)

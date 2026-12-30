@@ -67,12 +67,9 @@ Architecture: **Split Brain.** Each device owns what it is best at. The remote o
 - Deep sleep after 60 seconds of no input
 - Wake on any button press via GPIO interrupt
 
-### Charging Dock
-- 3D-printed cradle
-- 2x spring-loaded pogo pins on dock
-- 2x exposed copper pads on bottom of remote
-- USB-C breakout -> pogo pins -> remote charge pads -> TP4056
-- LED indicator (charging / full) from TP4056 pins
+### Optional Charging Dock
+
+This is a Phase 3 option after validation of the enclosed handheld and custom board. Phase 2 charges directly over USB-C.
 
 ## Hardware -- Base Station (ESP32-C3)
 
@@ -169,21 +166,26 @@ Rendered using ESPHome's `display` component with direct draw calls (not LVGL). 
 - Base station ESPHome config with HA integration
 - Core macro execution
 
-### Phase 2: Integrated Prototype
-- Protoboard or perfboard builds for both devices
-- Battery + TP4056 charge circuit on remote
-- 3D-printed enclosure for remote
-- Pogo pin charging dock
-- Full UI implementation
-- All macros and metrics
+### Phase 2: Battery-Powered Enclosed Prototype
+
+Build and validate a physical handheld around the existing devkits/perfboard before designing a custom PCB:
+1. Bring up hardware and verify the real HA entities, ESP-NOW link, buttons, and learned IR codes.
+2. Add a protected LiPo charging/power path; verify the battery monitor and measure active and deep-sleep current.
+3. Confirm wake-button behavior. The current firmware configures only GPIO0 as a deep-sleep wake pin.
+4. Design and print an enclosure around the assembled components, with a secure battery pocket, accessible charging port, and clear IR path.
+5. Test charging, wake/sleep, button feel, IR range, and HA actions in the enclosure; use measured runtime to guide power optimization.
+
+The prototype must pass daily-use testing before the custom PCB. Defer the pogo-pin dock, metrics page, and individual device pages until the core handheld is reliable.
 
 ### Phase 3: Custom PCB
-- EAGLE schematic and board layout for remote (ESP32-C6 module)
-- EAGLE schematic for base station (ESP32-C3 module, optional)
-- Manufactured PCB + assembled
-- Final enclosure design
+- Design the remote PCB around the validated component layout and enclosure
+- Integrate a protected charging/power path and the required wake inputs
+- Manufacture and assemble the PCB; retest charging, sleep current, and daily-use behavior
+- Refine the enclosure and add the optional charging dock after the board is validated
 
 ## Bill of Materials (Estimated -- Devkit Phase)
+
+The estimate below excludes dock parts and is not a batch-by-batch shopping list; see the [build batches](../../../bom.md#build-batches) and separate [optional dock estimate](../../../bom.md#optional-charging-dock).
 
 | Component | Qty | Est. Cost |
 |-----------|-----|-----------|
@@ -194,8 +196,6 @@ Rendered using ESPHome's `display` component with direct draw calls (not LVGL). 
 | NPN transistor (2N2222 or similar) | 1 | $0.10 |
 | Tactile buttons (6mm) | 9 | $1 |
 | 3.7V LiPo 1000mAh | 1 | $5-8 |
-| TP4056 USB-C charge board | 1 | $1-2 |
-| Pogo pins (spring loaded) | 2 | $1 |
+| TP4056 USB-C charge board with DW01 protection | 1 | $1-2 |
 | Resistors, caps, misc | - | $1-2 |
-| USB-C breakout (dock) | 1 | $1 |
-| **Total** | | **~$15-22** |
+| **Total** | | **~$12-19** |
